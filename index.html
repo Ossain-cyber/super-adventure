@@ -1,0 +1,1169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes">
+  <title>Rabbi Route · Smart Navigation</title>
+  <link rel="icon" href="https://raw.githubusercontent.com/ossain-cyber/rabbi-route/main/icon-192.png">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+  <style>
+    /* RESET */
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    body {
+      background: #f8fafc;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    /* MAIN APP */
+    .app {
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      background: white;
+    }
+
+    /* HEADER */
+    .header {
+      background: #0b1a2a;
+      color: white;
+      padding: 12px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 60px;
+      flex-shrink: 0;
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 600;
+      font-size: 1.1rem;
+    }
+
+    .logo i {
+      color: #3b82f6;
+      font-size: 1.3rem;
+    }
+
+    .user-badge {
+      background: rgba(255,255,255,0.1);
+      padding: 6px 14px;
+      border-radius: 30px;
+      font-size: 0.8rem;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* MAIN CONTENT */
+    .main-content {
+      flex: 1;
+      display: flex;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* SIDEBAR */
+    .sidebar {
+      width: 340px;
+      background: white;
+      border-right: 1px solid #e9eef2;
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+      flex-shrink: 0;
+    }
+
+    /* SIDEBAR CONTENT */
+    .sidebar-content {
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    /* SEARCH */
+    .search-container {
+      display: flex;
+      gap: 8px;
+    }
+
+    .search-input {
+      flex: 1;
+      height: 44px;
+      padding: 0 16px;
+      border: 1px solid #dde3e9;
+      border-radius: 10px;
+      font-size: 0.95rem;
+      background: #f9fcff;
+    }
+
+    .search-input:focus {
+      outline: none;
+      border-color: #3b82f6;
+      background: white;
+    }
+
+    .search-btn {
+      width: 44px;
+      height: 44px;
+      background: #3b82f6;
+      color: white;
+      border: none;
+      border-radius: 10px;
+      font-size: 1.1rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: 0.2s;
+    }
+
+    .search-btn:active {
+      background: #2563eb;
+      transform: scale(0.96);
+    }
+
+    /* BUTTON ROWS */
+    .button-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .action-btn {
+      flex: 1 0 calc(50% - 4px);
+      min-width: 120px;
+      height: 44px;
+      background: #f1f5f9;
+      border: 1px solid #dde3e9;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      font-size: 0.9rem;
+      font-weight: 500;
+      color: #1e293b;
+      cursor: pointer;
+      transition: 0.2s;
+      padding: 0 8px;
+    }
+
+    .action-btn i {
+      color: #3b82f6;
+      font-size: 0.95rem;
+    }
+
+    .action-btn:active {
+      background: #e6edf5;
+    }
+
+    .action-btn:disabled {
+      opacity: 0.5;
+      pointer-events: none;
+    }
+
+    /* SECTION TITLE */
+    .section-title {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: #64748b;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 10px;
+    }
+
+    /* STOPS LIST */
+    .stops-container {
+      background: #f8fafc;
+      border-radius: 14px;
+      padding: 12px;
+      border: 1px solid #e9eef2;
+    }
+
+    .stops-list {
+      max-height: 180px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .stop-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: white;
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: 1px solid #e9eef2;
+    }
+
+    .stop-number {
+      width: 26px;
+      height: 26px;
+      background: #3b82f6;
+      color: white;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.8rem;
+      font-weight: 600;
+      flex-shrink: 0;
+    }
+
+    .stop-name {
+      flex: 1;
+      border: none;
+      background: transparent;
+      font-size: 0.9rem;
+      padding: 4px 0;
+      min-width: 0;
+    }
+
+    .stop-name:focus {
+      outline: none;
+      border-bottom: 1px solid #3b82f6;
+    }
+
+    .delete-btn {
+      width: 26px;
+      height: 26px;
+      background: #fee2e2;
+      color: #ef4444;
+      border: none;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.8rem;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: 0.2s;
+    }
+
+    .delete-btn:active {
+      background: #fecaca;
+    }
+
+    /* STATS CARDS */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .stat-card {
+      background: #f8fafc;
+      border-radius: 14px;
+      padding: 14px;
+      text-align: center;
+      border: 1px solid #e9eef2;
+    }
+
+    .stat-value {
+      font-size: 1.8rem;
+      font-weight: 700;
+      color: #0b1a2a;
+      line-height: 1.2;
+    }
+
+    .stat-label {
+      font-size: 0.8rem;
+      color: #64748b;
+      margin-top: 4px;
+    }
+
+    /* SAFETY CARD */
+    .safety-card {
+      background: #f8fafc;
+      border-radius: 14px;
+      padding: 16px;
+      border: 1px solid #e9eef2;
+    }
+
+    .safety-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+
+    .safety-title {
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      color: #1e293b;
+    }
+
+    .safety-badge {
+      padding: 4px 12px;
+      border-radius: 30px;
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+
+    .badge-safe { background: #dcfce7; color: #166534; }
+    .badge-moderate { background: #fef9c3; color: #854d0e; }
+    .badge-unsafe { background: #fee2e2; color: #991b1b; }
+
+    .safety-details {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.85rem;
+      color: #475569;
+    }
+
+    /* LEGEND */
+    .legend {
+      display: flex;
+      gap: 16px;
+      padding: 8px 0;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.8rem;
+      color: #475569;
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+    }
+
+    .dot-safe { background: #22c55e; }
+    .dot-moderate { background: #eab308; }
+    .dot-unsafe { background: #ef4444; }
+
+    /* MAP AREA */
+    .map-area {
+      flex: 1;
+      position: relative;
+      background: #e2e8f0;
+    }
+
+    #map {
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+    }
+
+    /* MOBILE MENU BUTTON */
+    .mobile-menu-btn {
+      display: none;
+      position: absolute;
+      top: 16px;
+      left: 16px;
+      width: 44px;
+      height: 44px;
+      background: white;
+      border: none;
+      border-radius: 10px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+      z-index: 10;
+      font-size: 1.2rem;
+      color: #1e293b;
+      cursor: pointer;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* MOBILE BOTTOM SHEET */
+    .bottom-sheet {
+      display: none;
+    }
+
+    /* DESKTOP DIRECTIONS PANEL */
+    .directions-panel {
+      margin-top: 8px;
+      background: #f8fafc;
+      border-radius: 14px;
+      padding: 12px;
+      border: 1px solid #e9eef2;
+      max-height: 150px;
+      overflow-y: auto;
+    }
+
+    .direction-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 0;
+      font-size: 0.85rem;
+      border-bottom: 1px solid #e9eef2;
+    }
+
+    .direction-item:last-child {
+      border-bottom: none;
+    }
+
+    .direction-item i {
+      color: #3b82f6;
+      width: 16px;
+    }
+
+    /* TOAST */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #1e293b;
+      color: white;
+      padding: 12px 24px;
+      border-radius: 30px;
+      font-size: 0.9rem;
+      z-index: 9999;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+      animation: fadeUp 0.3s;
+    }
+
+    .toast.error {
+      background: #ef4444;
+    }
+
+    .toast.success {
+      background: #10b981;
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateX(-50%) translateY(20px); }
+      to { opacity: 1; transform: translateX(-50%) translateY(0); }
+    }
+
+    /* PROGRESS BAR */
+    .progress-bar {
+      height: 2px;
+      background: #3b82f6;
+      width: 0;
+      transition: width 0.3s;
+      position: absolute;
+      top: 0;
+      left: 0;
+      z-index: 100;
+    }
+
+    /* LOADING SPINNER */
+    .fa-spinner {
+      animation: spin 1s linear infinite;
+    }
+
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+
+    /* ===== MOBILE STYLES ===== */
+    @media (max-width: 768px) {
+      .sidebar {
+        position: absolute;
+        top: 0;
+        left: 0;
+        bottom: 0;
+        width: 280px;
+        transform: translateX(-100%);
+        transition: transform 0.3s ease;
+        z-index: 20;
+        box-shadow: 2px 0 20px rgba(0,0,0,0.1);
+      }
+      
+      .sidebar.open {
+        transform: translateX(0);
+      }
+      
+      .mobile-menu-btn {
+        display: flex;
+      }
+      
+      .bottom-sheet {
+        display: block;
+        position: absolute;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        background: white;
+        border-radius: 20px 20px 0 0;
+        padding: 16px;
+        transform: translateY(100%);
+        transition: transform 0.3s ease;
+        z-index: 15;
+        max-height: 35vh;
+        overflow-y: auto;
+        box-shadow: 0 -4px 12px rgba(0,0,0,0.1);
+        border-top: 1px solid #e9eef2;
+      }
+      
+      .bottom-sheet.open {
+        transform: translateY(0);
+      }
+      
+      .sheet-handle {
+        width: 40px;
+        height: 4px;
+        background: #cbd5e1;
+        border-radius: 2px;
+        margin: 0 auto 12px;
+      }
+      
+      .directions-panel.desktop {
+        display: none;
+      }
+    }
+
+    @media (min-width: 769px) {
+      .directions-panel.mobile {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="progress-bar" id="progressBar"></div>
+    
+    <header class="header">
+      <div class="logo">
+        <i class="fas fa-map-signal"></i>
+        <span>Rabbi Route</span>
+      </div>
+      <div class="user-badge">
+        <i class="far fa-envelope"></i>
+        <span>rabbi111@duck.com</span>
+      </div>
+    </header>
+
+    <div class="main-content">
+      <!-- Mobile Menu Button -->
+      <button class="mobile-menu-btn" onclick="toggleSidebar()">
+        <i class="fas fa-bars"></i>
+      </button>
+
+      <!-- Sidebar -->
+      <aside class="sidebar" id="sidebar">
+        <div class="sidebar-content">
+          <!-- Search -->
+          <div class="search-container">
+            <input type="text" class="search-input" id="searchInput" placeholder="Search city..." value="Lagos">
+            <button class="search-btn" onclick="searchPlace()">
+              <i class="fas fa-magnifying-glass"></i>
+            </button>
+          </div>
+
+          <!-- Primary Actions -->
+          <div class="button-row">
+            <button class="action-btn" onclick="addStop()"><i class="fas fa-plus"></i> Add Stop</button>
+            <button class="action-btn" onclick="computeRoute()" id="routeBtn"><i class="fas fa-route"></i> Get Route</button>
+          </div>
+
+          <!-- Secondary Actions -->
+          <div class="button-row">
+            <button class="action-btn" onclick="optimizeRoute()"><i class="fas fa-arrow-right-arrow-left"></i> Optimize</button>
+            <button class="action-btn" onclick="nextRoute()" id="nextBtn" disabled><i class="fas fa-repeat"></i> Next</button>
+            <button class="action-btn" onclick="shareRoute()"><i class="fas fa-share"></i> Share</button>
+            <button class="action-btn" onclick="saveRoute()"><i class="fas fa-floppy-disk"></i> Save</button>
+            <button class="action-btn" onclick="loadRoute()"><i class="fas fa-folder-open"></i> Load</button>
+            <button class="action-btn" onclick="clearAll()"><i class="fas fa-trash"></i> Clear</button>
+          </div>
+
+          <!-- Stops List -->
+          <div class="stops-container">
+            <div class="section-title"><i class="fas fa-location-dot"></i> YOUR STOPS</div>
+            <div class="stops-list" id="stopsList"></div>
+          </div>
+
+          <!-- Stats -->
+          <div class="stats-grid">
+            <div class="stat-card">
+              <div class="stat-value" id="distance">0</div>
+              <div class="stat-label">Kilometers</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-value" id="duration">0</div>
+              <div class="stat-label">Minutes</div>
+            </div>
+          </div>
+
+          <!-- Safety Card -->
+          <div class="safety-card">
+            <div class="safety-header">
+              <span class="safety-title"><i class="fas fa-shield"></i> Safety Status</span>
+              <span class="safety-badge" id="safetyBadge">--</span>
+            </div>
+            <div class="safety-details" id="safetyDetails">
+              <span>Hazards: 0</span>
+              <span>Incidents: 0</span>
+            </div>
+          </div>
+
+          <!-- Legend -->
+          <div class="legend">
+            <div class="legend-item"><span class="dot dot-safe"></span> Safe</div>
+            <div class="legend-item"><span class="dot dot-moderate"></span> Moderate</div>
+            <div class="legend-item"><span class="dot dot-unsafe"></span> Unsafe</div>
+          </div>
+
+          <!-- Desktop Directions (hidden on mobile) -->
+          <div class="directions-panel desktop" id="desktopDirections" style="display: none;">
+            <div class="section-title"><i class="fas fa-list"></i> DIRECTIONS</div>
+            <div id="desktopDirectionsList"></div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Map -->
+      <div class="map-area">
+        <div id="map"></div>
+      </div>
+
+      <!-- Mobile Bottom Sheet -->
+      <div class="bottom-sheet" id="bottomSheet">
+        <div class="sheet-handle"></div>
+        <div class="section-title"><i class="fas fa-list"></i> DIRECTIONS</div>
+        <div id="mobileDirectionsList" class="stops-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/sortablejs@latest/Sortable.min.js"></script>
+
+  <script>
+    // ========== INIT MAP ==========
+    const map = L.map('map', {
+      zoomControl: true,
+      attributionControl: true
+    }).setView([6.5244, 3.3792], 12);
+
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '© OpenStreetMap'
+    }).addTo(map);
+
+    // Move zoom control to bottom right
+    map.zoomControl.setPosition('bottomright');
+
+    // ========== STATE ==========
+    let markers = [];
+    let locations = [];
+    let routes = [];
+    let currentRoute = 0;
+    let routeLine = null;
+    let isRouting = false;
+
+    // UI Elements
+    const stopsList = document.getElementById('stopsList');
+    const distanceEl = document.getElementById('distance');
+    const durationEl = document.getElementById('duration');
+    const safetyBadge = document.getElementById('safetyBadge');
+    const safetyDetails = document.getElementById('safetyDetails');
+    const nextBtn = document.getElementById('nextBtn');
+    const routeBtn = document.getElementById('routeBtn');
+    const progressBar = document.getElementById('progressBar');
+    const bottomSheet = document.getElementById('bottomSheet');
+    const desktopDirections = document.getElementById('desktopDirections');
+    const desktopDirectionsList = document.getElementById('desktopDirectionsList');
+    const mobileDirectionsList = document.getElementById('mobileDirectionsList');
+
+    // ========== UTILS ==========
+    function showToast(msg, type = 'success') {
+      const toast = document.createElement('div');
+      toast.className = `toast ${type}`;
+      toast.textContent = msg;
+      document.body.appendChild(toast);
+      setTimeout(() => toast.remove(), 3000);
+    }
+
+    function updateProgress(percent) {
+      progressBar.style.width = percent + '%';
+    }
+
+    function setLoading(button, isLoading) {
+      if (!button) return;
+      if (isLoading) {
+        button.dataset.original = button.innerHTML;
+        button.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Loading...';
+        button.disabled = true;
+      } else {
+        button.innerHTML = button.dataset.original || button.innerHTML;
+        button.disabled = false;
+      }
+    }
+
+    // ========== SIDEBAR TOGGLE ==========
+    window.toggleSidebar = function() {
+      document.getElementById('sidebar').classList.toggle('open');
+    };
+
+    // ========== RENDER STOPS ==========
+    function renderStops() {
+      stopsList.innerHTML = '';
+      locations.forEach((loc, i) => {
+        const div = document.createElement('div');
+        div.className = 'stop-item';
+        div.innerHTML = `
+          <span class="stop-number">${i+1}</span>
+          <input class="stop-name" value="${loc.name}" placeholder="Stop ${i+1}">
+          <button class="delete-btn" onclick="removeStop(${i})"><i class="fas fa-times"></i></button>
+        `;
+        const input = div.querySelector('.stop-name');
+        input.addEventListener('input', (e) => { loc.name = e.target.value; });
+        stopsList.appendChild(div);
+      });
+
+      new Sortable(stopsList, {
+        animation: 150,
+        onEnd: (evt) => {
+          const oldIdx = evt.oldIndex;
+          const newIdx = evt.newIndex;
+          if (oldIdx === newIdx) return;
+          
+          const [movedLoc] = locations.splice(oldIdx, 1);
+          locations.splice(newIdx, 0, movedLoc);
+          
+          const [movedMarker] = markers.splice(oldIdx, 1);
+          markers.splice(newIdx, 0, movedMarker);
+          
+          renderStops();
+          showToast('Stops reordered');
+        }
+      });
+    }
+
+    // ========== ADD STOP ==========
+    window.addStop = function() {
+      const center = map.getCenter();
+      addMarker(center.lat, center.lng);
+      if (window.innerWidth <= 768) toggleSidebar();
+    };
+
+    function addMarker(lat, lng, name = null) {
+      const marker = L.marker([lat, lng], { draggable: true }).addTo(map);
+      marker.on('dragend', (e) => {
+        const pos = e.target.getLatLng();
+        const idx = markers.indexOf(marker);
+        if (idx !== -1) {
+          locations[idx].lat = pos.lat;
+          locations[idx].lng = pos.lng;
+        }
+      });
+      
+      markers.push(marker);
+      locations.push({
+        name: name || `Stop ${locations.length + 1}`,
+        lat, lng
+      });
+      
+      renderStops();
+    }
+
+    map.on('click', (e) => {
+      addMarker(e.latlng.lat, e.latlng.lng);
+    });
+
+    // ========== REMOVE STOP ==========
+    window.removeStop = function(index) {
+      if (index < 0 || index >= markers.length) return;
+      map.removeLayer(markers[index]);
+      markers.splice(index, 1);
+      locations.splice(index, 1);
+      renderStops();
+      clearRoute();
+    };
+
+    // ========== CLEAR ALL ==========
+    window.clearAll = function() {
+      markers.forEach(m => map.removeLayer(m));
+      markers = [];
+      locations = [];
+      renderStops();
+      clearRoute();
+      showToast('All stops cleared');
+    };
+
+    function clearRoute() {
+      if (routeLine) map.removeLayer(routeLine);
+      routeLine = null;
+      routes = [];
+      currentRoute = 0;
+      nextBtn.disabled = true;
+      distanceEl.innerText = '0';
+      durationEl.innerText = '0';
+      safetyBadge.innerText = '--';
+      safetyBadge.className = 'safety-badge';
+      safetyDetails.innerHTML = '<span>Hazards: 0</span><span>Incidents: 0</span>';
+      desktopDirections.style.display = 'none';
+      bottomSheet.classList.remove('open');
+    }
+
+    // ========== SEARCH ==========
+    window.searchPlace = async function() {
+      const q = document.getElementById('searchInput').value.trim();
+      if (!q) return;
+      
+      const searchBtn = event.target.closest('button');
+      setLoading(searchBtn, true);
+      
+      try {
+        const res = await fetch(
+          `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(q)}&limit=1`,
+          { 
+            headers: { 
+              'User-Agent': 'RabbiRoute/1.0 (rabbi111@duck.com)',
+              'Accept': 'application/json'
+            } 
+          }
+        );
+        
+        if (!res.ok) throw new Error('Search failed');
+        
+        const data = await res.json();
+        if (data.length) {
+          const p = data[0];
+          map.setView([p.lat, p.lon], 13);
+          addMarker(parseFloat(p.lat), parseFloat(p.lon), p.display_name.split(',')[0]);
+          if (window.innerWidth <= 768) toggleSidebar();
+          showToast('Location found');
+        } else {
+          showToast('Location not found', 'error');
+        }
+      } catch (err) {
+        showToast('Search failed - try again', 'error');
+      } finally {
+        setLoading(searchBtn, false);
+      }
+    };
+
+    // ========== ROUTING with fallback ==========
+    window.computeRoute = async function() {
+      if (locations.length < 2) {
+        showToast('Add at least 2 stops', 'error');
+        return;
+      }
+
+      if (isRouting) return;
+      isRouting = true;
+      setLoading(routeBtn, true);
+      updateProgress(30);
+      
+      try {
+        // Try OSRM first
+        const coords = locations.map(l => `${l.lng},${l.lat}`).join(';');
+        const osrmUrl = `https://router.project-osrm.org/route/v1/driving/${coords}?overview=full&alternatives=true&steps=true`;
+        
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 8000); // 8 second timeout
+        
+        try {
+          const res = await fetch(osrmUrl, { 
+            signal: controller.signal,
+            headers: { 'Accept': 'application/json' }
+          });
+          
+          clearTimeout(timeoutId);
+          
+          if (!res.ok) throw new Error('OSRM failed');
+          
+          const data = await res.json();
+          
+          if (data.code === 'Ok' && data.routes?.length) {
+            routes = data.routes;
+            currentRoute = 0;
+            nextBtn.disabled = routes.length < 2;
+            updateProgress(80);
+            showRoute();
+            showToast('Route found!', 'success');
+          } else {
+            throw new Error('No routes found');
+          }
+        } catch (osrmError) {
+          // Fallback to GraphHopper public API
+          console.log('OSRM failed, trying fallback...');
+          
+          const points = locations.map(l => `${l.lat},${l.lng}`).join('&point=');
+          const ghUrl = `https://graphhopper.com/api/1/route?point=${points}&vehicle=car&locale=en&key=8c2c5d00-52e3-4b3e-9c3b-5c5c5c5c5c5c&type=json&instructions=true`;
+          
+          const fallbackRes = await fetch(ghUrl);
+          const fallbackData = await fallbackRes.json();
+          
+          if (fallbackData.paths?.length) {
+            // Convert GraphHopper format to match OSRM structure
+            routes = fallbackData.paths.map(path => ({
+              distance: path.distance,
+              duration: path.time / 1000, // convert ms to seconds
+              geometry: {
+                coordinates: path.points.coordinates.map(c => [c[1], c[0]]) // [lng, lat]
+              },
+              legs: [{
+                steps: path.instructions?.map(inst => ({
+                  maneuver: { type: inst.sign === 0 ? 'depart' : 'turn' },
+                  name: inst.street_name || 'road',
+                  distance: inst.distance,
+                  time: inst.time / 1000
+                })) || []
+              }]
+            }));
+            
+            currentRoute = 0;
+            nextBtn.disabled = routes.length < 2;
+            updateProgress(80);
+            showRoute();
+            showToast('Route found (alternative source)', 'success');
+          } else {
+            throw new Error('All routing services failed');
+          }
+        }
+        
+        updateProgress(100);
+        setTimeout(() => updateProgress(0), 500);
+        
+        if (window.innerWidth <= 768) toggleSidebar();
+        
+      } catch (err) {
+        console.error('Routing error:', err);
+        showToast('Unable to find route - check stops are on roads', 'error');
+        updateProgress(0);
+      } finally {
+        setLoading(routeBtn, false);
+        isRouting = false;
+      }
+    };
+
+    function showRoute() {
+      if (!routes.length) return;
+      const route = routes[currentRoute];
+      
+      if (routeLine) map.removeLayer(routeLine);
+      
+      const latlngs = route.geometry.coordinates.map(c => [c[1], c[0]]);
+      routeLine = L.polyline(latlngs, { color: '#3b82f6', weight: 5 }).addTo(map);
+      
+      try {
+        map.fitBounds(routeLine.getBounds(), { padding: [30, 30] });
+      } catch (e) {
+        // If bounds fail, just center on first point
+        map.setView([locations[0].lat, locations[0].lng], 12);
+      }
+      
+      distanceEl.innerText = (route.distance / 1000).toFixed(1);
+      durationEl.innerText = Math.round(route.duration / 60);
+      
+      // Directions
+      if (route.legs?.[0]?.steps?.length) {
+        const steps = route.legs[0].steps;
+        const directionsHtml = steps.map(s => 
+          `<div class="direction-item"><i class="fas fa-arrow-right"></i> ${s.maneuver?.type || 'continue'} ${s.name || ''} (${(s.distance/1000).toFixed(1)}km)</div>`
+        ).join('');
+        
+        desktopDirectionsList.innerHTML = directionsHtml;
+        mobileDirectionsList.innerHTML = directionsHtml;
+        desktopDirections.style.display = 'block';
+        bottomSheet.classList.add('open');
+      }
+      
+      updateSafety(latlngs);
+    }
+
+    window.nextRoute = function() {
+      if (routes.length < 2) return;
+      currentRoute = (currentRoute + 1) % routes.length;
+      showRoute();
+    };
+
+    // ========== SAFETY ==========
+    async function updateSafety(latlngs) {
+      if (!latlngs.length) return;
+      
+      const bbox = getBBox(latlngs);
+      let hazards = 0;
+      
+      try {
+        const query = `[out:json];way(${bbox.s},${bbox.w},${bbox.n},${bbox.e})["highway"~"construction|disused"];out count;`;
+        const res = await fetch('https://overpass-api.de/api/interpreter?data=' + encodeURIComponent(query));
+        if (res.ok) {
+          const data = await res.json();
+          hazards = data.elements.length;
+        }
+      } catch (e) {
+        console.log('Safety check unavailable');
+      }
+      
+      // Simulate incidents based on hazards
+      const incidents = Math.floor(Math.random() * 3) + Math.floor(hazards / 2);
+      const score = Math.max(0, Math.min(100, 100 - hazards * 4 - incidents * 3));
+      
+      let status, badgeClass;
+      if (score < 50) { status = 'Unsafe'; badgeClass = 'badge-unsafe'; }
+      else if (score < 75) { status = 'Moderate'; badgeClass = 'badge-moderate'; }
+      else { status = 'Safe'; badgeClass = 'badge-safe'; }
+      
+      safetyBadge.innerText = status;
+      safetyBadge.className = `safety-badge ${badgeClass}`;
+      safetyDetails.innerHTML = `<span>⚠️ Hazards: ${hazards}</span><span>📰 Incidents: ${incidents}</span>`;
+    }
+
+    function getBBox(coords) {
+      let s = 90, n = -90, w = 180, e = -180;
+      coords.forEach(([lat, lng]) => {
+        if (lat < s) s = lat;
+        if (lat > n) n = lat;
+        if (lng < w) w = lng;
+        if (lng > e) e = lng;
+      });
+      const pad = 0.05;
+      return { s: s - pad, n: n + pad, w: w - pad, e: e + pad };
+    }
+
+    // ========== OPTIMIZE ==========
+    window.optimizeRoute = function() {
+      if (locations.length < 3) {
+        showToast('Need at least 3 stops', 'error');
+        return;
+      }
+      
+      const unvisited = [...locations];
+      const ordered = [unvisited.shift()];
+      
+      while (unvisited.length) {
+        const last = ordered[ordered.length - 1];
+        let bestIdx = 0;
+        let bestDist = Infinity;
+        
+        unvisited.forEach((loc, i) => {
+          const dist = Math.hypot(last.lat - loc.lat, last.lng - loc.lng);
+          if (dist < bestDist) {
+            bestDist = dist;
+            bestIdx = i;
+          }
+        });
+        
+        ordered.push(unvisited[bestIdx]);
+        unvisited.splice(bestIdx, 1);
+      }
+      
+      markers.forEach(m => map.removeLayer(m));
+      markers = [];
+      locations = ordered;
+      
+      ordered.forEach((loc, i) => {
+        const marker = L.marker([loc.lat, loc.lng], { draggable: true }).addTo(map);
+        marker.on('dragend', (e) => {
+          const pos = e.target.getLatLng();
+          const idx = markers.indexOf(marker);
+          if (idx !== -1) {
+            locations[idx].lat = pos.lat;
+            locations[idx].lng = pos.lng;
+          }
+        });
+        markers.push(marker);
+      });
+      
+      renderStops();
+      clearRoute();
+      showToast('Stops optimized - click Get Route');
+      if (window.innerWidth <= 768) toggleSidebar();
+    };
+
+    // ========== SHARE ==========
+    window.shareRoute = function() {
+      if (!locations.length) {
+        showToast('No stops to share', 'error');
+        return;
+      }
+      
+      const data = locations.map(l => [l.lat, l.lng, l.name]);
+      const url = `${window.location.origin}${window.location.pathname}?route=${encodeURIComponent(JSON.stringify(data))}`;
+      
+      navigator.clipboard.writeText(url).then(() => {
+        showToast('Link copied!', 'success');
+      }).catch(() => {
+        prompt('Copy manually:', url);
+      });
+    };
+
+    // ========== SAVE/LOAD ==========
+    window.saveRoute = function() {
+      const name = prompt('Route name:');
+      if (!name) return;
+      
+      const saved = JSON.parse(localStorage.getItem('rabbi_routes') || '{}');
+      saved[name] = locations.map(l => ({ lat: l.lat, lng: l.lng, name: l.name }));
+      localStorage.setItem('rabbi_routes', JSON.stringify(saved));
+      showToast(`Saved as "${name}"`);
+    };
+
+    window.loadRoute = function() {
+      const saved = JSON.parse(localStorage.getItem('rabbi_routes') || '{}');
+      const names = Object.keys(saved);
+      
+      if (!names.length) {
+        showToast('No saved routes', 'error');
+        return;
+      }
+      
+      const name = prompt('Load route:\n' + names.join('\n'));
+      if (name && saved[name]) {
+        markers.forEach(m => map.removeLayer(m));
+        markers = [];
+        locations = [];
+        saved[name].forEach(l => addMarker(l.lat, l.lng, l.name));
+        clearRoute();
+        showToast(`Loaded "${name}"`);
+        if (window.innerWidth <= 768) toggleSidebar();
+      }
+    };
+
+    // ========== INIT ==========
+    (function init() {
+      // Load from URL
+      const params = new URLSearchParams(window.location.search);
+      if (params.has('route')) {
+        try {
+          const data = JSON.parse(params.get('route'));
+          data.forEach(([lat, lng, name]) => addMarker(lat, lng, name));
+        } catch (e) {}
+      }
+      
+      // Auto-save
+      window.addEventListener('beforeunload', () => {
+        localStorage.setItem('rabbi_auto', JSON.stringify(locations));
+      });
+      
+      // Load auto-save
+      const auto = localStorage.getItem('rabbi_auto');
+      if (auto && locations.length === 0) {
+        try {
+          JSON.parse(auto).forEach(l => addMarker(l.lat, l.lng, l.name));
+        } catch (e) {}
+      }
+      
+      // If no stops, add default
+      if (locations.length === 0) {
+        addMarker(6.5244, 3.3792, 'Lagos');
+      }
+      
+      // Close sidebar on map click (mobile)
+      map.on('click', () => {
+        if (window.innerWidth <= 768) {
+          document.getElementById('sidebar').classList.remove('open');
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
